@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>边坡监测云平台 - 智能监测教学系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #0c1929 0%, #1a2a4a 50%, #0d1f3c 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 科技感背景 */
+        .tech-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.1;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(90deg, rgba(0, 150, 255, 0.2) 0%, rgba(0, 255, 255, 0.1) 50%, rgba(0, 150, 255, 0.2) 100%);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            border-radius: 12px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 100, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d4ff, #00ffaa, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            letter-spacing: 4px;
+            text-shadow: 0 0 30px rgba(0, 200, 255, 0.5);
+        }
+
+        .header-subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            margin-top: 8px;
+            letter-spacing: 2px;
+        }
+
+        /* 统计信息栏 */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 50, 100, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(0, 100, 200, 0.15);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 200, 255, 0.15);
+            min-width: 120px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #00ffaa;
+            text-shadow: 0 0 10px rgba(0, 255, 170, 0.5);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-top: 5px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* 侧边Tab栏 */
+        .sidebar {
+            width: 200px;
+            background: rgba(0, 50, 100, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 200, 255, 0.3);
+            text-align: center;
+        }
+
+        .tab-btn {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: rgba(0, 100, 200, 0.1);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        .tab-btn:hover {
+            background: rgba(0, 150, 255, 0.3);
+            border-color: rgba(0, 200, 255, 0.5);
+            transform: translateX(5px);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(90deg, rgba(0, 150, 255, 0.5) 0%, rgba(0, 255, 170, 0.3) 100%);
+            border-color: #00d4ff;
+            color: #ffffff;
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.3);
+        }
+
+        .tab-btn i {
+            margin-right: 8px;
+        }
+
+        /* 内容区 */
+        .content-area {
+            flex: 1;
+            min-width: 600px;
+            background: rgba(0, 50, 100, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .module-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 200, 255, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 功能按钮区 */
+        .function-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .func-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .func-btn.practice {
+            background: linear-gradient(135deg, rgba(255, 150, 0, 0.3) 0%, rgba(255, 200, 0, 0.2) 100%);
+            border-color: rgba(255, 180, 0, 0.5);
+            color: #ffd700;
+        }
+
+        .func-btn.practice:hover, .func-btn.practice.active {
+            background: linear-gradient(135deg, rgba(255, 150, 0, 0.5) 0%, rgba(255, 200, 0, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(255, 180, 0, 0.3);
+        }
+
+        .func-btn.delete {
+            background: linear-gradient(135deg, rgba(255, 50, 50, 0.3) 0%, rgba(255, 100, 100, 0.2) 100%);
+            border-color: rgba(255, 100, 100, 0.5);
+            color: #ff6b6b;
+        }
+
+        .func-btn.delete:hover {
+            background: linear-gradient(135deg, rgba(255, 50, 50, 0.5) 0%, rgba(255, 100, 100, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(255, 100, 100, 0.3);
+        }
+
+        .func-btn.answer {
+            background: linear-gradient(135deg, rgba(0, 200, 100, 0.3) 0%, rgba(0, 255, 150, 0.2) 100%);
+            border-color: rgba(0, 255, 150, 0.5);
+            color: #00ffaa;
+        }
+
+        .func-btn.answer:hover {
+            background: linear-gradient(135deg, rgba(0, 200, 100, 0.5) 0%, rgba(0, 255, 150, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(0, 255, 150, 0.3);
+        }
+
+        .func-btn.reset {
+            background: linear-gradient(135deg, rgba(100, 150, 255, 0.3) 0%, rgba(150, 200, 255, 0.2) 100%);
+            border-color: rgba(100, 180, 255, 0.5);
+            color: #64b5ff;
+        }
+
+        .func-btn.reset:hover {
+            background: linear-gradient(135deg, rgba(100, 150, 255, 0.5) 0%, rgba(150, 200, 255, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(100, 180, 255, 0.3);
+        }
+
+        .func-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 图表容器 */
+        .chart-container {
+            background: rgba(0, 30, 60, 0.5);
+            border: 1px solid rgba(0, 200, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 10px;
+            padding-left: 10px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .chart {
+            width: 100%;
+            height: 350px;
+        }
+
+        /* 测斜模块三图布局 */
+        .inclinometer-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .inclinometer-left {
+            grid-row: span 2;
+        }
+
+        .inclinometer-left .chart {
+            height: 715px;
+        }
+
+        .inclinometer-right .chart {
+            height: 350px;
+        }
+
+        /* 评分弹窗 */
+        .score-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(20, 40, 80, 0.95) 0%, rgba(10, 30, 60, 0.95) 100%);
+            border: 2px solid rgba(0, 200, 255, 0.5);
+            border-radius: 16px;
+            padding: 40px;
+            z-index: 1000;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 100, 255, 0.4);
+            display: none;
+            min-width: 400px;
+        }
+
+        .score-modal.show {
+            display: block;
+            animation: modalIn 0.5s ease;
+        }
+
+        @keyframes modalIn {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .score-modal h2 {
+            font-size: 24px;
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .score-display {
+            font-size: 72px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00ffaa, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(0, 255, 170, 0.5);
+        }
+
+        .score-comment {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 25px;
+        }
+
+        .score-detail {
+            background: rgba(0, 100, 200, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .score-detail p {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .score-detail .correct {
+            color: #00ffaa;
+        }
+
+        .score-detail .wrong {
+            color: #ff6b6b;
+        }
+
+        .close-modal {
+            padding: 12px 40px;
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.5) 0%, rgba(0, 255, 170, 0.4) 100%);
+            border: 1px solid rgba(0, 200, 255, 0.5);
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-modal:hover {
+            box-shadow: 0 0 30px rgba(0, 200, 255, 0.5);
+            transform: scale(1.05);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 999;
+            display: none;
+        }
+
+        .modal-overlay.show {
+            display: block;
+        }
+
+        /* 提示信息 */
+        .hint-box {
+            background: rgba(255, 200, 0, 0.15);
+            border: 1px solid rgba(255, 200, 0, 0.3);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #ffd700;
+            display: none;
+        }
+
+        .hint-box.show {
+            display: block;
+            animation: hintIn 0.3s ease;
+        }
+
+        @keyframes hintIn {
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 数据表格 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+        }
+
+        .data-table th {
+            background: rgba(0, 100, 200, 0.3);
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .data-table tr:hover td {
+            background: rgba(0, 150, 255, 0.1);
+        }
+
+        .data-table tr.deleted td {
+            text-decoration: line-through;
+            opacity: 0.5;
+            background: rgba(255, 100, 100, 0.1);
+        }
+
+        .data-table tr.anomaly td {
+            background: rgba(255, 100, 100, 0.2);
+            color: #ff6b6b;
+        }
+
+        .data-table tr.clickable {
+            cursor: pointer;
+        }
+
+        .data-table tr.clickable:hover {
+            background: rgba(0, 200, 255, 0.2);
+        }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .inclinometer-layout {
+                grid-template-columns: 1fr;
+            }
+            .inclinometer-left .chart {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .sidebar-title {
+                width: 100%;
+            }
+            .tab-btn {
+                width: auto;
+                flex: 1;
+                min-width: 120px;
+                margin-bottom: 0;
+            }
+            .content-area {
+                min-width: 100%;
+            }
+        }
+
+        /* 状态指示器 */
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-normal {
+            background: #00ffaa;
+            box-shadow: 0 0 10px #00ffaa;
+        }
+
+        .status-warning {
+            background: #ffd700;
+            box-shadow: 0 0 10px #ffd700;
+        }
+
+        .status-alert {
+            background: #ff6b6b;
+            box-shadow: 0 0 10px #ff6b6b;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 模块内容隐藏/显示 */
+        .module-content {
+            display: none;
+        }
+
+        .module-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="tech-bg"></div>
+    
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>边坡智能监测云平台</h1>
+            <div class="header-subtitle">SLOPE INTELLIGENT MONITORING CLOUD PLATFORM | 教学实训系统</div>
+        </div>
+
+        <!-- 统计信息栏 -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="totalPoints">128</div>
+                <div class="stat-label">监测点数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="onlineRate">98.4%</div>
+                <div class="stat-label">在线率</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="todayData">2,456</div>
+                <div class="stat-label">今日数据</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="anomalyCount">0</div>
+                <div class="stat-label">异常告警</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="practiceScore">--</div>
+                <div class="stat-label">练习得分</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="practiceTime">00:00</div>
+                <div class="stat-label">练习用时</div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 侧边Tab栏 -->
+            <div class="sidebar">
+                <div class="sidebar-title">监测项目</div>
+                <button class="tab-btn active" data-module="rainfall">
+                    <span class="status-indicator status-normal"></span>雨量计
+                </button>
+                <button class="tab-btn" data-module="waterlevel">
+                    <span class="status-indicator status-normal"></span>地下水位
+                </button>
+                <button class="tab-btn" data-module="moisture">
+                    <span class="status-indicator status-normal"></span>土壤含水量
+                </button>
+                <button class="tab-btn" data-module="pressure">
+                    <span class="status-indicator status-normal"></span>土压力
+                </button>
+                <button class="tab-btn" data-module="gnss">
+                    <span class="status-indicator status-normal"></span>GNSS表面位移
+                </button>
+                <button class="tab-btn" data-module="wind">
+                    <span class="status-indicator status-normal"></span>风速风向
+                </button>
+                <button class="tab-btn" data-module="inclinometer">
+                    <span class="status-indicator status-warning"></span>测斜(深层位移)
+                </button>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="content-area">
+                <!-- 功能按钮区 -->
+                <div class="function-bar">
+                    <button class="func-btn practice" id="btnPractice">
+                        📝 开始习题模式
+                    </button>
+                    <button class="func-btn delete" id="btnDelete" disabled>
+                        🗑️ 删除选中数据
+                    </button>
+                    <button class="func-btn answer" id="btnAnswer" disabled>
+                        💡 查看答案
+                    </button>
+                    <button class="func-btn reset" id="btnReset">
+                        🔄 重置练习
+                    </button>
+                </div>
+
+                <!-- 提示信息 -->
+                <div class="hint-box" id="hintBox">
+                    💡 提示：已进入习题模式，请在图表或数据表中点击选择您认为是异常的数据点，然后点击"删除选中数据"按钮提交答案。
+                </div>
+
+                <!-- ==================== 雨量计模块 ==================== -->
+                <div class="module-content active" id="module-rainfall">
+                    <div class="module-title">
+                        <span>🌧️ 雨量计监测 - RAINFALL MONITORING</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">单位：mm</span>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">降雨量实时监测曲线</div>
+                        <div class="chart" id="chart-rainfall"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">历史数据统计表</div>
+                        <table class="data-table" id="table-rainfall">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>时间</th>
+                                    <th>小时降雨量(mm)</th>
+                                    <th>累计降雨量(mm)</th>
+                                    <th>降雨强度</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== 地下水位模块 ==================== -->
+                <div class="module-content" id="module-waterlevel">
+                    <div class="module-title">
+                        <span>💧 地下水位监测 - GROUNDWATER LEVEL</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">单位：m</span>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">地下水位变化趋势图</div>
+                        <div class="chart" id="chart-waterlevel"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">历史数据统计表</div>
+                        <table class="data-table" id="table-waterlevel">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>时间</th>
+                                    <th>水位高程(m)</th>
+                                    <th>埋深(m)</th>
+                                    <th>日变化量(m)</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== 土壤含水量模块 ==================== -->
+                <div class="module-content" id="module-moisture">
+                    <div class="module-title">
+                        <span>🌱 土壤含水量监测 - SOIL MOISTURE</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">单位：%</span>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">多层土壤含水量对比图</div>
+                        <div class="chart" id="chart-moisture"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">历史数据统计表</div>
+                        <table class="data-table" id="table-moisture">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>时间</th>
+                                    <th>0.5m深度(%)</th>
+                                    <th>1.0m深度(%)</th>
+                                    <th>2.0m深度(%)</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== 土压力模块 ==================== -->
+                <div class="module-content" id="module-pressure">
+                    <div class="module-title">
+                        <span>⚖️ 土压力监测 - SOIL PRESSURE</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">单位：kPa</span>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">土压力变化趋势图</div>
+                        <div class="chart" id="chart-pressure"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">历史数据统计表</div>
+                        <table class="data-table" id="table-pressure">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>时间</th>
+                                    <th>压力值(kPa)</th>
+                                    <th>变化量(kPa)</th>
+                                    <th>变化率(%)</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== GNSS表面位移模块 ==================== -->
+                <div class="module-content" id="module-gnss">
+                    <div class="module-title">
+                        <span>📡 GNSS表面位移监测 - GNSS DISPLACEMENT</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">单位：mm</span>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">三维位移分量变化图</div>
+                        <div class="chart" id="chart-gnss"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">位移矢量轨迹图</div>
+                        <div class="chart" id="chart-gnss-trajectory"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">历史数据统计表</div>
+                        <table class="data-table" id="table-gnss">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>时间</th>
+                                    <th>E向(mm)</th>
+                                    <th>N向(mm)</th>
+                                    <th>U向(mm)</th>
+                                    <th>合位移(mm)</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== 风速风向模块 ==================== -->
+                <div class="module-content" id="module-wind">
+                    <div class="module-title">
+                        <span>🌬️ 风速风向监测 - WIND MONITORING</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">风速：m/s，风向：°</span>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-title">风速变化与风向玫瑰图</div>
+                        <div class="chart" id="chart-wind"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">历史数据统计表</div>
+                        <table class="data-table" id="table-wind">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>时间</th>
+                                    <th>风速(m/s)</th>
+                                    <th>风向(°)</th>
+                                    <th>风向方位</th>
+                                    <th>风力等级</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== 测斜模块（三图布局）==================== -->
+                <div class="module-content" id="module-inclinometer">
+                    <div class="module-title">
+                        <span>📐 测斜监测（深层水平位移）- INCLINOMETER</span>
+                        <span style="font-size: 14px; color: rgba(255,255,255,0.6);">单位：mm</span>
+                    </div>
+                    
+                    <div class="inclinometer-layout">
+                        <!-- 左侧：测斜剖面图 -->
+                        <div class="chart-container inclinometer-left">
+                            <div class="chart-title">测斜剖面图（15个深度测点）</div>
+                            <div class="chart" id="chart-inclinometer-profile"></div>
+                        </div>
+
+                        <!-- 右侧上：4.0m深度过程线图 -->
+                        <div class="chart-container inclinometer-right">
+                            <div class="chart-title">4.0m深度位移过程线图</div>
+                            <div class="chart" id="chart-inclinometer-process"></div>
+                        </div>
+
+                        <!-- 右侧下：节点轨迹图 -->
+                        <div class="chart-container inclinometer-right">
+                            <div class="chart-title">节点位移轨迹图</div>
+                            <div class="chart" id="chart-inclinometer-trajectory"></div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container" style="margin-top: 15px;">
+                        <div class="chart-title">测斜数据统计表</div>
+                        <table class="data-table" id="table-inclinometer">
+                            <thead>
+                                <tr>
+                                    <th>深度(m)</th>
+                                    <th>A0(mm)</th>
+                                    <th>A1(mm)</th>
+                                    <th>A2(mm)</th>
+                                    <th>A3(mm)</th>
+                                    <th>累计位移(mm)</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 评分弹窗 -->
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="score-modal" id="scoreModal">
+        <h2>🎯 练习评分结果</h2>
+        <div class="score-display" id="finalScore">0</div>
+        <div class="score-comment" id="scoreComment">继续努力！</div>
+        <div class="score-detail" id="scoreDetail">
+            <p class="correct">✅ 正确识别异常：<span id="correctCount">0</span> 处</p>
+            <p class="wrong">❌ 误删正常数据：<span id="wrongCount">0</span> 处</p>
+            <p class="wrong">❌ 未识别异常：<span id="missedCount">0</span> 处</p>
+        </div>
+        <button class="close-modal" id="closeModal">确定</button>
+    </div>
+
+    <script>
+        // ==================== 全局状态管理 ====================
+        const AppState = {
+            currentModule: 'rainfall',
+            isPracticeMode: false,
+            selectedDataPoints: [],
+            anomalyDataPoints: [],
+            deletedDataPoints: [],
+            practiceStartTime: null,
+            practiceTimer: null,
+            charts: {},
+            moduleData: {}
+        };
+
+        // ==================== 工具函数 ====================
+        function generateTimeLabels(count = 24) {
+            const labels = [];
+            const now = new Date();
+            for (let i = count - 1; i >= 0; i--) {
+                const time = new Date(now - i * 3600000);
+                labels.push(`${time.getMonth() + 1}/${time.getDate()} ${time.getHours()}:00`);
+            }
+            return labels;
+        }
+
+        function generateNormalData(base, variance, count = 24) {
+            const data = [];
+            let current = base;
+            for (let i = 0; i < count; i++) {
+                current += (Math.random() - 0.5) * variance;
+                current = Math.max(0, current);
+                data.push(parseFloat(current.toFixed(2)));
+            }
+            return data;
+        }
+
+        function injectAnomalies(data, count = 2) {
+            const anomalies = [];
+            const indices = [];
+            while (indices.length < count) {
+                const idx = Math.floor(Math.random() * (data.length - 4)) + 2;
+                if (!indices.includes(idx)) {
+                    indices.push(idx);
+                    const originalValue = data[idx];
+                    data[idx] = parseFloat((originalValue * (1.5 + Math.random() * 0.5)).toFixed(2));
+                    anomalies.push({ index: idx, originalValue, value: data[idx] });
+                }
+            }
+            return anomalies;
+        }
+
+        // ==================== 各模块数据生成 ====================
+        function generateRainfallData() {
+            const timeLabels = generateTimeLabels(24);
+            const hourlyData = generateNormalData(2.5, 1.5, 24);
+            const cumulativeData = [];
+            let sum = 0;
+            hourlyData.forEach((v, i) => {
+                sum += v;
+                cumulativeData.push(parseFloat(sum.toFixed(2)));
+            });
+            
+            const anomalies = injectAnomalies(hourlyData, 2);
+            AppState.moduleData.rainfall = { timeLabels, hourlyData, cumulativeData, anomalies };
+            
+            // 生成表格数据
+            const tableBody = document.querySelector('#table-rainfall tbody');
+            tableBody.innerHTML = '';
+            timeLabels.forEach((time, i) => {
+                const isAnomaly = anomalies.some(a => a.index === i);
+                const intensity = hourlyData[i] < 2 ? '小雨' : hourlyData[i] < 8 ? '中雨' : '大雨';
+                const row = document.createElement('tr');
+                row.className = isAnomaly ? 'anomaly clickable' : 'clickable';
+                row.dataset.index = i;
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${time}</td>
+                    <td>${hourlyData[i]}</td>
+                    <td>${cumulativeData[i]}</td>
+                    <td>${intensity}</td>
+                    <td>${isAnomaly ? '<span style="color:#ff6b6b">异常</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                row.addEventListener('click', () => toggleDataPoint('rainfall', i, row));
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateWaterlevelData() {
+            const timeLabels = generateTimeLabels(24);
+            const elevationData = generateNormalData(125.5, 0.08, 24);
+            const depthData = elevationData.map(v => parseFloat((130 - v).toFixed(2)));
+            const changeData = elevationData.map((v, i) => 
+                i === 0 ? 0 : parseFloat((v - elevationData[0]).toFixed(3))
+            );
+            
+            const anomalies = injectAnomalies(elevationData, 2);
+            AppState.moduleData.waterlevel = { timeLabels, elevationData, depthData, changeData, anomalies };
+            
+            const tableBody = document.querySelector('#table-waterlevel tbody');
+            tableBody.innerHTML = '';
+            timeLabels.forEach((time, i) => {
+                const isAnomaly = anomalies.some(a => a.index === i);
+                const row = document.createElement('tr');
+                row.className = isAnomaly ? 'anomaly clickable' : 'clickable';
+                row.dataset.index = i;
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${time}</td>
+                    <td>${elevationData[i]}</td>
+                    <td>${depthData[i]}</td>
+                    <td>${changeData[i]}</td>
+                    <td>${isAnomaly ? '<span style="color:#ff6b6b">异常</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                row.addEventListener('click', () => toggleDataPoint('waterlevel', i, row));
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateMoistureData() {
+            const timeLabels = generateTimeLabels(24);
+            const depth05 = generateNormalData(28, 2, 24);
+            const depth10 = generateNormalData(32, 1.5, 24);
+            const depth20 = generateNormalData(35, 1, 24);
+            
+            const anomalies = injectAnomalies(depth05, 1);
+            injectAnomalies(depth10, 1);
+            AppState.moduleData.moisture = { timeLabels, depth05, depth10, depth20, anomalies };
+            
+            const tableBody = document.querySelector('#table-moisture tbody');
+            tableBody.innerHTML = '';
+            timeLabels.forEach((time, i) => {
+                const isAnomaly = anomalies.some(a => a.index === i);
+                const row = document.createElement('tr');
+                row.className = isAnomaly ? 'anomaly clickable' : 'clickable';
+                row.dataset.index = i;
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${time}</td>
+                    <td>${depth05[i]}</td>
+                    <td>${depth10[i]}</td>
+                    <td>${depth20[i]}</td>
+                    <td>${isAnomaly ? '<span style="color:#ff6b6b">异常</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                row.addEventListener('click', () => toggleDataPoint('moisture', i, row));
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generatePressureData() {
+            const timeLabels = generateTimeLabels(24);
+            const pressureData = generateNormalData(180, 5, 24);
+            const changeData = pressureData.map((v, i) => 
+                i === 0 ? 0 : parseFloat((v - pressureData[i - 1]).toFixed(2))
+            );
+            const rateData = pressureData.map((v, i) => 
+                i === 0 ? 0 : parseFloat(((changeData[i] / pressureData[i - 1]) * 100).toFixed(2))
+            );
+            
+            const anomalies = injectAnomalies(pressureData, 2);
+            AppState.moduleData.pressure = { timeLabels, pressureData, changeData, rateData, anomalies };
+            
+            const tableBody = document.querySelector('#table-pressure tbody');
+            tableBody.innerHTML = '';
+            timeLabels.forEach((time, i) => {
+                const isAnomaly = anomalies.some(a => a.index === i);
+                const row = document.createElement('tr');
+                row.className = isAnomaly ? 'anomaly clickable' : 'clickable';
+                row.dataset.index = i;
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${time}</td>
+                    <td>${pressureData[i]}</td>
+                    <td>${changeData[i]}</td>
+                    <td>${rateData[i]}%</td>
+                    <td>${isAnomaly ? '<span style="color:#ff6b6b">异常</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                row.addEventListener('click', () => toggleDataPoint('pressure', i, row));
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateGNSSData() {
+            const timeLabels = generateTimeLabels(24);
+            const eData = generateNormalData(12, 1.5, 24);
+            const nData = generateNormalData(8, 1.2, 24);
+            const uData = generateNormalData(-3, 0.8, 24);
+            const totalData = eData.map((v, i) => 
+                parseFloat(Math.sqrt(v * v + nData[i] * nData[i] + uData[i] * uData[i]).toFixed(2))
+            );
+            
+            const anomalies = injectAnomalies(eData, 1);
+            injectAnomalies(nData, 1);
+            AppState.moduleData.gnss = { timeLabels, eData, nData, uData, totalData, anomalies };
+            
+            const tableBody = document.querySelector('#table-gnss tbody');
+            tableBody.innerHTML = '';
+            timeLabels.forEach((time, i) => {
+                const isAnomaly = anomalies.some(a => a.index === i);
+                const row = document.createElement('tr');
+                row.className = isAnomaly ? 'anomaly clickable' : 'clickable';
+                row.dataset.index = i;
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${time}</td>
+                    <td>${eData[i]}</td>
+                    <td>${nData[i]}</td>
+                    <td>${uData[i]}</td>
+                    <td>${totalData[i]}</td>
+                    <td>${isAnomaly ? '<span style="color:#ff6b6b">异常</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                row.addEventListener('click', () => toggleDataPoint('gnss', i, row));
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateWindData() {
+            const timeLabels = generateTimeLabels(24);
+            const speedData = generateNormalData(3.5, 1.2, 24);
+            const directionData = generateNormalData(180, 30, 24).map(v => parseFloat((v % 360).toFixed(1)));
+            
+            const anomalies = injectAnomalies(speedData, 2);
+            AppState.moduleData.wind = { timeLabels, speedData, directionData, anomalies };
+            
+            const directions = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+            const tableBody = document.querySelector('#table-wind tbody');
+            tableBody.innerHTML = '';
+            timeLabels.forEach((time, i) => {
+                const isAnomaly = anomalies.some(a => a.index === i);
+                const dirIndex = Math.floor(directionData[i] / 45) % 8;
+                const level = speedData[i] < 0.3 ? 0 : speedData[i] < 1.6 ? 1 : 
+                             speedData[i] < 3.4 ? 2 : speedData[i] < 5.5 ? 3 : 
+                             speedData[i] < 8.0 ? 4 : 5;
+                const row = document.createElement('tr');
+                row.className = isAnomaly ? 'anomaly clickable' : 'clickable';
+                row.dataset.index = i;
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${time}</td>
+                    <td>${speedData[i]}</td>
+                    <td>${directionData[i]}</td>
+                    <td>${directions[dirIndex]}</td>
+                    <td>${level}级</td>
+                    <td>${isAnomaly ? '<span style="color:#ff6b6b">异常</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                row.addEventListener('click', () => toggleDataPoint('wind', i, row));
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateInclinometerData() {
+            // 15个深度测点：0.5m, 1.0m, 1.5m, 2.0m, 2.5m, 3.0m, 3.5m, 4.0m, 4.5m, 5.0m, 6.0m, 7.0m, 8.0m, 9.0m, 10.0m
+            const depths = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
+            
+            // 生成4期测斜数据，4米深度变化最明显
+            const A0 = depths.map((d, i) => {
+                // 基准期：微小位移，随深度略有增加
+                return parseFloat((d * 0.3 + (Math.random() - 0.5) * 0.5).toFixed(2));
+            });
+            
+            const A1 = A0.map((v, i) => {
+                // 第1期：开始变形，4米附近开始明显
+                const factor = depths[i] >= 3.5 && depths[i] <= 4.5 ? 8 : 1.5;
+                return parseFloat((v + (depths[i] / 10) * factor + (Math.random() - 0.5)).toFixed(2));
+            });
+            
+            const A2 = A1.map((v, i) => {
+                // 第2期：变形加剧，4米处突变
+                const factor = depths[i] >= 3.5 && depths[i] <= 4.5 ? 15 : 2;
+                return parseFloat((v + (depths[i] / 10) * factor + (Math.random() - 0.5) * 2).toFixed(2));
+            });
+            
+            const A3 = A2.map((v, i) => {
+                // 第3期：持续变形，4米处达到最大值（约40mm）
+                const factor = depths[i] >= 3.5 && depths[i] <= 4.5 ? 20 : 2.5;
+                return parseFloat((v + (depths[i] / 10) * factor + (Math.random() - 0.5) * 2).toFixed(2));
+            });
+            
+            // 确保位移范围在-44~44mm之间
+            const cumulative = A3.map((v, i) => v - A0[i]);
+            
+            // 4.0m深度过程线数据（24个时间点）
+            const processTime = generateTimeLabels(24);
+            const processData = [];
+            let currentDisp = 5;
+            for (let i = 0; i < 24; i++) {
+                // 模拟变形过程：前期平稳，中期加速，后期趋于稳定
+                if (i < 8) {
+                    currentDisp += 0.5 + Math.random() * 0.3;
+                } else if (i < 16) {
+                    currentDisp += 2 + Math.random() * 1;
+                } else {
+                    currentDisp += 0.3 + Math.random() * 0.2;
+                }
+                processData.push(parseFloat(currentDisp.toFixed(2)));
+            }
+            
+            // 节点轨迹数据
+            const trajectoryX = [];
+            const trajectoryY = [];
+            let x = 0, y = 0;
+            for (let i = 0; i < 50; i++) {
+                x += (Math.random() - 0.3) * 2;
+                y += (Math.random() - 0.5) * 1.5;
+                trajectoryX.push(parseFloat(x.toFixed(2)));
+                trajectoryY.push(parseFloat(y.toFixed(2)));
+            }
+            
+            AppState.moduleData.inclinometer = { 
+                depths, A0, A1, A2, A3, cumulative,
+                processTime, processData,
+                trajectoryX, trajectoryY,
+                anomalies: []
+            };
+            
+            // 生成表格数据
+            const tableBody = document.querySelector('#table-inclinometer tbody');
+            tableBody.innerHTML = '';
+            depths.forEach((depth, i) => {
+                const row = document.createElement('tr');
+                const isCritical = depth >= 3.5 && depth <= 4.5;
+                row.innerHTML = `
+                    <td>${depth}</td>
+                    <td>${A0[i]}</td>
+                    <td>${A1[i]}</td>
+                    <td>${A2[i]}</td>
+                    <td>${A3[i]}</td>
+                    <td style="color: ${isCritical ? '#ff6b6b' : '#00ffaa'}; font-weight: ${isCritical ? 'bold' : 'normal'}">${cumulative[i].toFixed(2)}</td>
+                    <td>${isCritical ? '<span style="color:#ff6b6b">关注</span>' : '<span style="color:#00ffaa">正常</span>'}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // ==================== 图表渲染函数 ====================
+        function renderRainfallChart() {
+            const data = AppState.moduleData.rainfall;
+            const chart = echarts.init(document.getElementById('chart-rainfall'));
+            AppState.charts.rainfall = chart;
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'cross' }
+                },
+                legend: {
+                    data: ['小时降雨量', '累计降雨量'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: 60,
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.timeLabels,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45 }
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '小时降雨量(mm)',
+                        axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                        axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                        splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                    },
+                    {
+                        type: 'value',
+                        name: '累计降雨量(mm)',
+                        axisLine: { lineStyle: { color: 'rgba(0,255,170,0.3)' } },
+                        axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                        splitLine: { show: false }
+                    }
+                ],
+                series: [
+                    {
+                        name: '小时降雨量',
+                        type: 'bar',
+                        data: data.hourlyData,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(0, 200, 255, 0.8)' },
+                                { offset: 1, color: 'rgba(0, 100, 200, 0.4)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '累计降雨量',
+                        type: 'line',
+                        yAxisIndex: 1,
+                        data: data.cumulativeData,
+                        smooth: true,
+                        lineStyle: { color: '#00ffaa', width: 2 },
+                        itemStyle: { color: '#00ffaa' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(0, 255, 170, 0.3)' },
+                                { offset: 1, color: 'rgba(0, 255, 170, 0)' }
+                            ])
+                        }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+
+        function renderWaterlevelChart() {
+            const data = AppState.moduleData.waterlevel;
+            const chart = echarts.init(document.getElementById('chart-waterlevel'));
+            AppState.charts.waterlevel = chart;
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'axis' },
+                legend: {
+                    data: ['水位高程', '埋深'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: 60, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.timeLabels,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45 }
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '水位高程(m)',
+                        min: 124,
+                        max: 127,
+                        axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                        axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                        splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                    },
+                    {
+                        type: 'value',
+                        name: '埋深(m)',
+                        axisLine: { lineStyle: { color: 'rgba(100,180,255,0.3)' } },
+                        axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                        splitLine: { show: false }
+                    }
+                ],
+                series: [
+                    {
+                        name: '水位高程',
+                        type: 'line',
+                        data: data.elevationData,
+                        smooth: true,
+                        lineStyle: { color: '#00d4ff', width: 2 },
+                        itemStyle: { color: '#00d4ff' },
+                        markLine: {
+                            data: [
+                                { type: 'average', name: '平均值', lineStyle: { color: '#ffd700' } }
+                            ]
+                        }
+                    },
+                    {
+                        name: '埋深',
+                        type: 'line',
+                        yAxisIndex: 1,
+                        data: data.depthData,
+                        smooth: true,
+                        lineStyle: { color: '#64b5ff', width: 2, type: 'dashed' },
+                        itemStyle: { color: '#64b5ff' }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+
+        function renderMoistureChart() {
+            const data = AppState.moduleData.moisture;
+            const chart = echarts.init(document.getElementById('chart-moisture'));
+            AppState.charts.moisture = chart;
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'axis' },
+                legend: {
+                    data: ['0.5m深度', '1.0m深度', '2.0m深度'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: 60, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.timeLabels,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45 }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '含水量(%)',
+                    min: 20,
+                    max: 45,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [
+                    {
+                        name: '0.5m深度',
+                        type: 'line',
+                        data: data.depth05,
+                        smooth: true,
+                        lineStyle: { color: '#00d4ff', width: 2 },
+                        itemStyle: { color: '#00d4ff' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(0, 200, 255, 0.2)' },
+                                { offset: 1, color: 'rgba(0, 200, 255, 0)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '1.0m深度',
+                        type: 'line',
+                        data: data.depth10,
+                        smooth: true,
+                        lineStyle: { color: '#00ffaa', width: 2 },
+                        itemStyle: { color: '#00ffaa' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(0, 255, 170, 0.2)' },
+                                { offset: 1, color: 'rgba(0, 255, 170, 0)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '2.0m深度',
+                        type: 'line',
+                        data: data.depth20,
+                        smooth: true,
+                        lineStyle: { color: '#ffd700', width: 2 },
+                        itemStyle: { color: '#ffd700' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(255, 200, 0, 0.2)' },
+                                { offset: 1, color: 'rgba(255, 200, 0, 0)' }
+                            ])
+                        }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+
+        function renderPressureChart() {
+            const data = AppState.moduleData.pressure;
+            const chart = echarts.init(document.getElementById('chart-pressure'));
+            AppState.charts.pressure = chart;
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'axis' },
+                legend: {
+                    data: ['土压力值', '变化率'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: 60, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.timeLabels,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45 }
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '压力值(kPa)',
+                        axisLine: { lineStyle: { color: 'rgba(255,100,150,0.3)' } },
+                        axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                        splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                    },
+                    {
+                        type: 'value',
+                        name: '变化率(%)',
+                        axisLine: { lineStyle: { color: 'rgba(255,200,0,0.3)' } },
+                        axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                        splitLine: { show: false }
+                    }
+                ],
+                series: [
+                    {
+                        name: '土压力值',
+                        type: 'line',
+                        data: data.pressureData,
+                        smooth: true,
+                        lineStyle: { color: '#ff6b9d', width: 2 },
+                        itemStyle: { color: '#ff6b9d' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(255, 100, 150, 0.2)' },
+                                { offset: 1, color: 'rgba(255, 100, 150, 0)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '变化率',
+                        type: 'bar',
+                        yAxisIndex: 1,
+                        data: data.rateData,
+                        itemStyle: {
+                            color: function(params) {
+                                return params.value >= 0 ? 'rgba(255, 200, 0, 0.6)' : 'rgba(0, 255, 170, 0.6)';
+                            }
+                        }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+
+        function renderGNSSChart() {
+            const data = AppState.moduleData.gnss;
+            const chart = echarts.init(document.getElementById('chart-gnss'));
+            AppState.charts.gnss = chart;
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'axis' },
+                legend: {
+                    data: ['E向(东)', 'N向(北)', 'U向(垂向)', '合位移'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: 60, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.timeLabels,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45 }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '位移量(mm)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [
+                    {
+                        name: 'E向(东)',
+                        type: 'line',
+                        data: data.eData,
+                        smooth: true,
+                        lineStyle: { color: '#ff6b6b', width: 2 },
+                        itemStyle: { color: '#ff6b6b' }
+                    },
+                    {
+                        name: 'N向(北)',
+                        type: 'line',
+                        data: data.nData,
+                        smooth: true,
+                        lineStyle: { color: '#00d4ff', width: 2 },
+                        itemStyle: { color: '#00d4ff' }
+                    },
+                    {
+                        name: 'U向(垂向)',
+                        type: 'line',
+                        data: data.uData,
+                        smooth: true,
+                        lineStyle: { color: '#00ffaa', width: 2 },
+                        itemStyle: { color: '#00ffaa' }
+                    },
+                    {
+                        name: '合位移',
+                        type: 'line',
+                        data: data.totalData,
+                        smooth: true,
+                        lineStyle: { color: '#ffd700', width: 3 },
+                        itemStyle: { color: '#ffd700' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(255, 200, 0, 0.2)' },
+                                { offset: 1, color: 'rgba(255, 200, 0, 0)' }
+                            ])
+                        }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+            
+            // 轨迹图
+            const chart2 = echarts.init(document.getElementById('chart-gnss-trajectory'));
+            AppState.charts.gnssTrajectory = chart2;
+            
+            const scatterData = data.eData.map((e, i) => [e, data.nData[i]]);
+            
+            const option2 = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    formatter: function(params) {
+                        return `E: ${params.value[0]}mm<br/>N: ${params.value[1]}mm`;
+                    }
+                },
+                title: {
+                    text: '平面位移散点图',
+                    textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+                    left: 'center'
+                },
+                grid: { left: '10%', right: '10%', bottom: '15%', top: '15%' },
+                xAxis: {
+                    type: 'value',
+                    name: 'E向(mm)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: 'N向(mm)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [{
+                    type: 'scatter',
+                    data: scatterData,
+                    symbolSize: 10,
+                    itemStyle: {
+                        color: new echarts.graphic.RadialGradient(0.4, 0.3, 1, [
+                            { offset: 0, color: 'rgba(0, 200, 255, 0.8)' },
+                            { offset: 1, color: 'rgba(0, 100, 200, 0.6)' }
+                        ])
+                    }
+                }]
+            };
+            
+            chart2.setOption(option2);
+        }
+
+        function renderWindChart() {
+            const data = AppState.moduleData.wind;
+            const chart = echarts.init(document.getElementById('chart-wind'));
+            AppState.charts.wind = chart;
+            
+            // 统计各风向频率
+            const dirBins = [0, 0, 0, 0, 0, 0, 0, 0];
+            const dirNames = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+            data.directionData.forEach(d => {
+                const bin = Math.floor(d / 45) % 8;
+                dirBins[bin]++;
+            });
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'axis' },
+                legend: {
+                    data: ['风速', '风向频率'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: { left: '55%', right: '4%', bottom: '3%', top: 60, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.timeLabels,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45 }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '风速(m/s)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [
+                    {
+                        name: '风速',
+                        type: 'line',
+                        data: data.speedData,
+                        smooth: true,
+                        lineStyle: { color: '#00d4ff', width: 2 },
+                        itemStyle: { color: '#00d4ff' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(0, 200, 255, 0.3)' },
+                                { offset: 1, color: 'rgba(0, 200, 255, 0)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '风向频率',
+                        type: 'pie',
+                        radius: ['25%', '45%'],
+                        center: ['25%', '55%'],
+                        roseType: 'radius',
+                        data: dirBins.map((v, i) => ({ name: dirNames[i], value: v })),
+                        label: {
+                            color: 'rgba(255,255,255,0.7)',
+                            fontSize: 11
+                        },
+                        itemStyle: {
+                            borderColor: 'rgba(0, 50, 100, 0.5)',
+                            borderWidth: 2
+                        }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+
+        function renderInclinometerCharts() {
+            const data = AppState.moduleData.inclinometer;
+            
+            // ========== 左侧：测斜剖面图 ==========
+            const chartProfile = echarts.init(document.getElementById('chart-inclinometer-profile'));
+            AppState.charts.inclinometerProfile = chartProfile;
+            
+            const optionProfile = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'cross' }
+                },
+                legend: {
+                    data: ['A0(基准)', 'A1', 'A2', 'A3'],
+                    textStyle: { color: 'rgba(255,255,255,0.7)' },
+                    top: 10
+                },
+                grid: { left: '15%', right: '10%', bottom: '5%', top: 60, containLabel: true },
+                xAxis: {
+                    type: 'value',
+                    name: '水平位移(mm)',
+                    min: -44,
+                    max: 44,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } },
+                    axisPointer: { show: true }
+                },
+                yAxis: {
+                    type: 'category',
+                    name: '深度(m)',
+                    data: data.depths,
+                    inverse: true,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [
+                    {
+                        name: 'A0(基准)',
+                        type: 'line',
+                        data: data.A0,
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        lineStyle: { color: '#666', width: 1, type: 'dashed' },
+                        itemStyle: { color: '#666' }
+                    },
+                    {
+                        name: 'A1',
+                        type: 'line',
+                        data: data.A1,
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        lineStyle: { color: '#00d4ff', width: 2 },
+                        itemStyle: { color: '#00d4ff' }
+                    },
+                    {
+                        name: 'A2',
+                        type: 'line',
+                        data: data.A2,
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        lineStyle: { color: '#00ffaa', width: 2 },
+                        itemStyle: { color: '#00ffaa' }
+                    },
+                    {
+                        name: 'A3',
+                        type: 'line',
+                        data: data.A3,
+                        symbol: 'circle',
+                        symbolSize: 8,
+                        lineStyle: { color: '#ff6b6b', width: 3 },
+                        itemStyle: { color: '#ff6b6b' },
+                        markArea: {
+                            silent: true,
+                            data: [
+                                [
+                                    { yAxis: 3.5, itemStyle: { color: 'rgba(255, 100, 100, 0.1)' } },
+                                    { yAxis: 4.5, itemStyle: { color: 'rgba(255, 100, 100, 0.1)' } }
+                                ]
+                            ]
+                        },
+                        markPoint: {
+                            data: [
+                                { yAxis: 4.0, xAxis: data.A3[7], name: '最大位移' }
+                            ],
+                            label: { color: '#fff', fontSize: 10 }
+                        }
+                    }
+                ]
+            };
+            
+            chartProfile.setOption(optionProfile);
+            
+            // ========== 右上：4.0m深度过程线图 ==========
+            const chartProcess = echarts.init(document.getElementById('chart-inclinometer-process'));
+            AppState.charts.inclinometerProcess = chartProcess;
+            
+            const optionProcess = {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'axis' },
+                title: {
+                    text: '4.0m深度 - 位移随时间变化',
+                    textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+                    left: 'center',
+                    top: 5
+                },
+                grid: { left: '10%', right: '5%', bottom: '15%', top: 40, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.processTime,
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 45, fontSize: 10 }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '位移(mm)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [{
+                    name: '位移',
+                    type: 'line',
+                    data: data.processData,
+                    smooth: true,
+                    lineStyle: { color: '#ff6b6b', width: 2 },
+                    itemStyle: { color: '#ff6b6b' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(255, 100, 100, 0.3)' },
+                            { offset: 1, color: 'rgba(255, 100, 100, 0)' }
+                        ])
+                    },
+                    markLine: {
+                        data: [
+                            { yAxis: 30, name: '预警值', lineStyle: { color: '#ffd700', type: 'dashed' } },
+                            { yAxis: 40, name: '报警值', lineStyle: { color: '#ff6b6b', type: 'dashed' } }
+                        ],
+                        label: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }
+                    }
+                }]
+            };
+            
+            chartProcess.setOption(optionProcess);
+            
+            // ========== 右下：节点轨迹图 ==========
+            const chartTrajectory = echarts.init(document.getElementById('chart-inclinometer-trajectory'));
+            AppState.charts.inclinometerTrajectory = chartTrajectory;
+            
+            const trajectoryData = data.trajectoryX.map((x, i) => [x, data.trajectoryY[i]]);
+            
+            const optionTrajectory = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    formatter: function(params) {
+                        return `X: ${params.value[0]}mm<br/>Y: ${params.value[1]}mm`;
+                    }
+                },
+                title: {
+                    text: '深层位移节点运动轨迹',
+                    textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+                    left: 'center',
+                    top: 5
+                },
+                grid: { left: '15%', right: '10%', bottom: '15%', top: 40, containLabel: true },
+                xAxis: {
+                    type: 'value',
+                    name: 'X方向位移(mm)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: 'Y方向位移(mm)',
+                    axisLine: { lineStyle: { color: 'rgba(0,200,255,0.3)' } },
+                    axisLabel: { color: 'rgba(255,255,255,0.6)' },
+                    splitLine: { lineStyle: { color: 'rgba(0,200,255,0.1)' } }
+                },
+                series: [{
+                    type: 'line',
+                    data: trajectoryData,
+                    smooth: true,
+                    lineStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            { offset: 0, color: '#00d4ff' },
+                            { offset: 0.5, color: '#00ffaa' },
+                            { offset: 1, color: '#ff6b6b' }
+                        ]),
+                        width: 3
+                    },
+                    symbol: 'circle',
+                    symbolSize: function(value, params) {
+                        return 5 + params.dataIndex * 0.3;
+                    },
+                    itemStyle: {
+                        color: function(params) {
+                            const colors = ['#00d4ff', '#00ffaa', '#ffd700', '#ff6b6b'];
+                            return colors[Math.floor(params.dataIndex / 12.5)];
+                        }
+                    }
+                }]
+            };
+            
+            chartTrajectory.setOption(optionTrajectory);
+        }
+
+        // ==================== 交互功能 ====================
+        function toggleDataPoint(module, index, row) {
+            if (!AppState.isPracticeMode) return;
+            
+            const key = `${module}-${index}`;
+            const idx = AppState.selectedDataPoints.indexOf(key);
+            
+            if (idx > -1) {
+                AppState.selectedDataPoints.splice(idx, 1);
+                row.style.background = '';
+            } else {
+                AppState.selectedDataPoints.push(key);
+                row.style.background = 'rgba(255, 100, 100, 0.3)';
+            }
+            
+            document.getElementById('btnDelete').disabled = AppState.selectedDataPoints.length === 0;
+        }
+
+        function startPracticeMode() {
+            AppState.isPracticeMode = true;
+            AppState.selectedDataPoints = [];
+            AppState.deletedDataPoints = [];
+            AppState.practiceStartTime = Date.now();
+            
+            // 启动计时器
+            AppState.practiceTimer = setInterval(updatePracticeTime, 1000);
+            
+            // 更新UI
+            document.getElementById('btnPractice').classList.add('active');
+            document.getElementById('btnPractice').textContent = '📝 习题模式进行中...';
+            document.getElementById('btnAnswer').disabled = false;
+            document.getElementById('hintBox').classList.add('show');
+            
+            // 高亮所有异常数据行（仅在非练习模式隐藏，这里不做任何高亮，让用户自己找）
+            document.querySelectorAll('.data-table tr.anomaly').forEach(row => {
+                row.classList.remove('anomaly');
+                row.querySelector('td:last-child').innerHTML = '<span style="color:#00ffaa">待检测</span>';
+            });
+        }
+
+        function updatePracticeTime() {
+            const elapsed = Math.floor((Date.now() - AppState.practiceStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            document.getElementById('practiceTime').textContent = `${minutes}:${seconds}`;
+        }
+
+        function deleteSelectedData() {
+            if (AppState.selectedDataPoints.length === 0) return;
+            
+            // 标记已删除的行
+            AppState.selectedDataPoints.forEach(key => {
+                const [module, index] = key.split('-');
+                const row = document.querySelector(`#table-${module} tr[data-index="${index}"]`);
+                if (row) {
+                    row.classList.add('deleted');
+                    AppState.deletedDataPoints.push(key);
+                }
+            });
+            
+            // 计算评分
+            calculateScore();
+            
+            // 重置选择
+            AppState.selectedDataPoints = [];
+            document.getElementById('btnDelete').disabled = true;
+        }
+
+        function calculateScore() {
+            const moduleData = AppState.moduleData[AppState.currentModule];
+            const totalAnomalies = moduleData.anomalies.length;
+            
+            let correct = 0;
+            let wrong = 0;
+            let missed = 0;
+            
+            // 检查正确识别的异常
+            moduleData.anomalies.forEach(anomaly => {
+                const key = `${AppState.currentModule}-${anomaly.index}`;
+                if (AppState.deletedDataPoints.includes(key)) {
+                    correct++;
+                } else {
+                    missed++;
+                }
+            });
+            
+            // 检查误删的正常数据
+            AppState.deletedDataPoints.forEach(key => {
+                const [module, index] = key.split('-');
+                if (module === AppState.currentModule) {
+                    const isAnomaly = moduleData.anomalies.some(a => a.index === parseInt(index));
+                    if (!isAnomaly) {
+                        wrong++;
+                    }
+                }
+            });
+            
+            // 计算得分
+            const score = Math.max(0, 100 - wrong * 20 - missed * 25);
+            const comment = score >= 90 ? '太棒了！您对异常数据的识别非常准确！' :
+                           score >= 70 ? '不错！继续练习可以做得更好！' :
+                           score >= 50 ? '还需要加强练习，注意观察数据变化规律。' :
+                           '请认真学习监测数据异常识别方法。';
+            
+            // 显示评分弹窗
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('scoreComment').textContent = comment;
+            document.getElementById('correctCount').textContent = correct;
+            document.getElementById('wrongCount').textContent = wrong;
+            document.getElementById('missedCount').textContent = missed;
+            document.getElementById('practiceScore').textContent = score + '分';
+            document.getElementById('modalOverlay').classList.add('show');
+            document.getElementById('scoreModal').classList.add('show');
+            
+            // 停止计时
+            clearInterval(AppState.practiceTimer);
+        }
+
+        function showAnswer() {
+            const moduleData = AppState.moduleData[AppState.currentModule];
+            
+            // 显示所有异常数据
+            moduleData.anomalies.forEach(anomaly => {
+                const row = document.querySelector(`#table-${AppState.currentModule} tr[data-index="${anomaly.index}"]`);
+                if (row) {
+                    row.classList.add('anomaly');
+                    row.querySelector('td:last-child').innerHTML = '<span style="color:#ff6b6b">异常</span>';
+                }
+            });
+        }
+
+        function resetPractice() {
+            // 重置状态
+            AppState.isPracticeMode = false;
+            AppState.selectedDataPoints = [];
+            AppState.deletedDataPoints = [];
+            clearInterval(AppState.practiceTimer);
+            
+            // 重置UI
+            document.getElementById('btnPractice').classList.remove('active');
+            document.getElementById('btnPractice').textContent = '📝 开始习题模式';
+            document.getElementById('btnDelete').disabled = true;
+            document.getElementById('btnAnswer').disabled = true;
+            document.getElementById('hintBox').classList.remove('show');
+            document.getElementById('practiceTime').textContent = '00:00';
+            document.getElementById('practiceScore').textContent = '--';
+            
+            // 重新生成数据
+            generateAllData();
+            renderAllCharts();
+            
+            // 关闭弹窗
+            document.getElementById('modalOverlay').classList.remove('show');
+            document.getElementById('scoreModal').classList.remove('show');
+        }
+
+        function switchModule(moduleName) {
+            AppState.currentModule = moduleName;
+            
+            // 更新Tab状态
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.module === moduleName) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // 更新内容显示
+            document.querySelectorAll('.module-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`module-${moduleName}`).classList.add('active');
+            
+            // 调整图表大小
+            setTimeout(() => {
+                Object.values(AppState.charts).forEach(chart => {
+                    chart.resize();
+                });
+            }, 100);
+        }
+
+        function generateAllData() {
+            generateRainfallData();
+            generateWaterlevelData();
+            generateMoistureData();
+            generatePressureData();
+            generateGNSSData();
+            generateWindData();
+            generateInclinometerData();
+        }
+
+        function renderAllCharts() {
+            renderRainfallChart();
+            renderWaterlevelChart();
+            renderMoistureChart();
+            renderPressureChart();
+            renderGNSSChart();
+            renderWindChart();
+            renderInclinometerCharts();
+        }
+
+        // ==================== 初始化 ====================
+        function init() {
+            // 生成所有数据
+            generateAllData();
+            
+            // 渲染所有图表
+            renderAllCharts();
+            
+            // 绑定Tab切换事件
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchModule(btn.dataset.module);
+                });
+            });
+            
+            // 绑定功能按钮事件
+            document.getElementById('btnPractice').addEventListener('click', startPracticeMode);
+            document.getElementById('btnDelete').addEventListener('click', deleteSelectedData);
+            document.getElementById('btnAnswer').addEventListener('click', showAnswer);
+            document.getElementById('btnReset').addEventListener('click', resetPractice);
+            document.getElementById('closeModal').addEventListener('click', () => {
+                document.getElementById('modalOverlay').classList.remove('show');
+                document.getElementById('scoreModal').classList.remove('show');
+            });
+            document.getElementById('modalOverlay').addEventListener('click', () => {
+                document.getElementById('modalOverlay').classList.remove('show');
+                document.getElementById('scoreModal').classList.remove('show');
+            });
+            
+            // 窗口大小变化时调整图表
+            window.addEventListener('resize', () => {
+                Object.values(AppState.charts).forEach(chart => {
+                    chart.resize();
+                });
+            });
+        }
+
+        // 启动应用
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
